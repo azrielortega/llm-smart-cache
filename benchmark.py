@@ -72,15 +72,15 @@ MAX_CONSECUTIVE_FAILURES = 3
 class CallResult:
     latency: float
     hit: bool
-    prompt_tokens: int = 0
-    completion_tokens: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
     failed: bool = False
 
 
 def estimate_cost(result):
     return (
-        result.prompt_tokens / 1000 * LLM_PROMPT_COST_PER_1K
-        + result.completion_tokens / 1000 * LLM_COMPLETION_COST_PER_1K
+        result.input_tokens / 1000 * LLM_PROMPT_COST_PER_1K
+        + result.output_tokens / 1000 * LLM_COMPLETION_COST_PER_1K
     )
 
 
@@ -89,7 +89,7 @@ def abort_on_consecutive_failures(results):
     if len(recent) == MAX_CONSECUTIVE_FAILURES and all(r.failed for r in recent):
         sys.exit(
             f"Aborting benchmark: {MAX_CONSECUTIVE_FAILURES} consecutive LLM calls failed "
-            "(bad OPENROUTER_KEY or provider outage?)."
+            "(bad ANTHROPIC_API_KEY or provider outage?)."
         )
 
 
@@ -98,7 +98,7 @@ def run_uncached(client, queries):
     for query in queries:
         start = time.perf_counter()
         try:
-            completion = call_llm(client, query)
+            message = call_llm(client, query)
         except RuntimeError as e:
             logger.warning("Query failed, counting as failure: %s", e)
             results.append(CallResult(latency=time.perf_counter() - start, hit=False, failed=True))
@@ -108,8 +108,8 @@ def run_uncached(client, queries):
         results.append(CallResult(
             latency=latency,
             hit=False,
-            prompt_tokens=completion.usage.prompt_tokens,
-            completion_tokens=completion.usage.completion_tokens,
+            input_tokens=message.usage.input_tokens,
+            output_tokens=message.usage.output_tokens,
         ))
     return results
 
@@ -119,22 +119,22 @@ def run_cached(client, cache, queries):
     for query in queries:
         start = time.perf_counter()
         try:
-            _, completion = get_or_call(cache, client, query)
+            _, message = get_or_call(cache, client, query)
         except RuntimeError as e:
             logger.warning("Query failed, counting as failure: %s", e)
             results.append(CallResult(latency=time.perf_counter() - start, hit=False, failed=True))
             abort_on_consecutive_failures(results)
             continue
         latency = time.perf_counter() - start
-        if completion is None:
+        if message is None:
             results.append(CallResult(latency=latency, hit=True))
             continue
 
         results.append(CallResult(
             latency=latency,
             hit=False,
-            prompt_tokens=completion.usage.prompt_tokens,
-            completion_tokens=completion.usage.completion_tokens,
+            input_tokens=message.usage.input_tokens,
+            output_tokens=message.usage.output_tokens,
         ))
     return results
 
@@ -199,7 +199,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument(
         "--mock", action="store_true",
-        help="Use a simulated LLM instead of real OpenRouter calls (no API key or network needed).",
+        help="Use a simulated LLM instead of real Claude API calls (no API key or network needed).",
     )
     args = parser.parse_args()
 

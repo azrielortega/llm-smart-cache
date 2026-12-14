@@ -1,36 +1,35 @@
 import logging
-import os
 
-from openai import OpenAI
+import anthropic
 
 from core.config import LLM_MODEL_NAME, LLM_MAX_RETRIES, LLM_TIMEOUT_S
 
 logger = logging.getLogger(__name__)
 
-OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+MAX_TOKENS = 16000
+
 
 def build_client():
-    api_key = os.getenv("OPENROUTER_KEY")
-    if not api_key:
-        raise ValueError("API KEY not found! Set OPENROUTER_KEY in your .env file.")
-    return OpenAI(
-        base_url=OPENROUTER_BASE_URL,
-        api_key=api_key,
-        timeout=LLM_TIMEOUT_S,
-        max_retries=LLM_MAX_RETRIES
-        )
+    return anthropic.Anthropic(timeout=LLM_TIMEOUT_S, max_retries=LLM_MAX_RETRIES)
 
 
 def call_llm(client, user_input, model=None):
     model = model or LLM_MODEL_NAME
     logger.debug("Calling LLM API (model=%s) for: %r", model, user_input)
     try:
-        return client.chat.completions.create(
+        return client.messages.create(
             model=model,
+            max_tokens=MAX_TOKENS,
             messages=[{"role": "user", "content": user_input}],
         )
     except Exception as e:
         raise RuntimeError(f"LLM call failed for model {model!r}: {e}") from e
+
+
+def answer_text(message):
+    if message.stop_reason == "refusal":
+        logger.warning("LLM refused to answer (stop_reason=refusal).")
+    return "".join(block.text for block in message.content if block.type == "text")
 
 
 def get_or_call(cache, client, question):
@@ -38,7 +37,7 @@ def get_or_call(cache, client, question):
     if cached_answer is not None:
         return cached_answer, None
 
-    completion = call_llm(client, question)
-    answer = completion.choices[0].message.content
+    message = call_llm(client, question)
+    answer = answer_text(message)
     cache.update(question, answer)
-    return answer, completion
+    return answer, message

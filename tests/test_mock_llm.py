@@ -1,14 +1,15 @@
 from core.mock_llm import MockClient
 
 
-def test_mock_completion_has_answer_and_token_usage(monkeypatch):
+def test_mock_message_has_answer_and_token_usage(monkeypatch):
     monkeypatch.setattr("core.mock_llm.time.sleep", lambda _: None)
 
-    completion = MockClient().chat.completions.create(
+    message = MockClient().messages.create(
         model="any-model",
+        max_tokens=100,
         messages=[{"role": "user", "content": "How do I bake a cake?"}],
     )
 
-    assert "How do I bake a cake?" in completion.choices[0].message.content
-    assert completion.usage.prompt_tokens > 0
-    assert completion.usage.completion_tokens > 0
+    assert "How do I bake a cake?" in message.content[0].text
+    assert message.usage.input_tokens > 0
+    assert message.usage.output_tokens > 0

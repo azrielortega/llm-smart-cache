@@ -34,7 +34,7 @@ question ─▶ Embedder ─▶ VectorDB.search (FAISS, top search_k neighbors,
                     │                    │
                    yes                  no
                     │                    │
-              return the closest     call the LLM (OpenRouter),
+              return the closest     call the LLM (Claude API),
               one's cached answer,   cache the new answer,
               no LLM call            return it
 ```
@@ -55,8 +55,9 @@ further but still fresh match can still produce a hit.
   model in `llm_model.txt`, and refuses to load a non-empty cache built with a
   different one: vectors from different embedding models aren't comparable,
   and answers from a different LLM would be silently stale.
-- **`core/llm_client.py`**: thin wrapper around the OpenAI SDK, pointed at
-  [OpenRouter](https://openrouter.ai/), used only on a cache miss.
+- **`core/llm_client.py`**: thin wrapper around the
+  [Anthropic SDK](https://github.com/anthropics/anthropic-sdk-python),
+  used only on a cache miss.
 - **`core/config.py`**: every tunable (model names, distance threshold,
   pricing, log level) reads from the environment with a working default.
 
@@ -70,10 +71,10 @@ source .venv/bin/activate
 pip install -r requirements.txt
 
 cp .env.example .env
-# then edit .env and set OPENROUTER_KEY (get one at https://openrouter.ai/keys)
+# then edit .env and set ANTHROPIC_API_KEY (or run `ant auth login` instead)
 ```
 
-`OPENROUTER_KEY` is only required for real LLM calls (`main.py`, or `cli.py` /
+`ANTHROPIC_API_KEY` is only required for real LLM calls (`main.py`, or `cli.py` /
 `benchmark.py` without `--mock`). Everything else has a sane default: see
 [Configuration](#configuration).
 
@@ -82,7 +83,7 @@ cp .env.example .env
 ### CLI: try it interactively
 
 ```bash
-python cli.py                  # interactive REPL, real OpenRouter calls
+python cli.py                  # interactive REPL, real Claude API calls
 python cli.py --mock           # interactive REPL, simulated LLM (no API key/network needed)
 python cli.py "question"       # single-shot: ask one question, print the answer, exit
 ```
@@ -96,13 +97,13 @@ LLM) and once through `SmartCache` (paraphrases hit the cache instead), and
 reports the difference:
 
 ```bash
-python benchmark.py            # real OpenRouter calls, needs OPENROUTER_KEY
+python benchmark.py            # real Claude API calls, needs ANTHROPIC_API_KEY
 python benchmark.py --mock     # simulated LLM, no API key or network needed
 ```
 
 ```
 ==================================================
-  llm-smart-cache benchmark  (model=openai/gpt-4o-mini)
+  llm-smart-cache benchmark  (model=claude-haiku-5-5)
 ==================================================
                            Uncached         Cached
 Queries                          18             18
@@ -129,8 +130,8 @@ from core.llm_client import build_client, get_or_call
 cache = SmartCache()
 client = build_client()
 
-# completion is None on a cache hit, or the raw LLM completion on a miss.
-answer, completion = get_or_call(cache, client, "How do I bake a cake?")
+# message is None on a cache hit, or the raw Claude API message on a miss.
+answer, message = get_or_call(cache, client, "How do I bake a cake?")
 
 cache.save()
 ```
@@ -142,15 +143,15 @@ default, so none of this is required.
 
 | Variable                      | Default                | Meaning                                                                 |
 |--------------------------------|------------------------|--------------------------------------------------------------------------|
-| `OPENROUTER_KEY`               | none                    | API key for real LLM calls. Required unless you only use `--mock`.       |
+| `ANTHROPIC_API_KEY`            | none                    | API key for real LLM calls. Required unless you only use `--mock` or have run `ant auth login`. |
 | `EMBEDDING_MODEL_NAME`         | `all-MiniLM-L6-v2`      | `sentence-transformers` model used to embed questions. Changing it needs a fresh `cache_dir` (or delete `cache_data/`). |
 | `CACHE_MAX_DISTANCE`           | `0.25`                  | Max squared L2 distance for a cache hit. Lower = stricter matching. Depends on `EMBEDDING_MODEL_NAME`, see [Tuning the threshold](#tuning-the-threshold). |
-| `LLM_MODEL_NAME`                | `openai/gpt-4o-mini`    | OpenRouter model id used on a cache miss. Changing it needs a fresh `cache_dir` (or delete `cache_data/`). |
+| `LLM_MODEL_NAME`                | `claude-haiku-5-5`      | Claude model id used on a cache miss. Changing it needs a fresh `cache_dir` (or delete `cache_data/`). |
 | `LLM_TIMEOUT_S`                 | `30`                    | Seconds before an LLM request times out. Each retry gets its own timeout. Must be greater than 0. |
 | `LLM_MAX_RETRIES`               | `3`                     | Retries after a failed LLM call (timeouts, 429s, 5xx), with backoff. Must be a whole number, 0 or greater (`5`, not `5.0`). |
 | `LOG_LEVEL`                     | `INFO`                  | `DEBUG` / `INFO` / `WARNING` / `ERROR`.                                   |
-| `LLM_PROMPT_COST_PER_1K`        | `0.00015`               | USD/1K prompt tokens, used by `benchmark.py` to estimate $ saved.        |
-| `LLM_COMPLETION_COST_PER_1K`    | `0.0006`                | USD/1K completion tokens, used by `benchmark.py` to estimate $ saved.    |
+| `LLM_PROMPT_COST_PER_1K`        | `0.0001`                | USD/1K prompt tokens, used by `benchmark.py` to estimate $ saved.        |
+| `LLM_COMPLETION_COST_PER_1K`    | `0.0005`                | USD/1K output tokens (thinking included), used by `benchmark.py` to estimate $ saved.    |
 
 `SmartCache` also takes constructor overrides for anything you don't want to
 set globally via env var:
@@ -194,7 +195,7 @@ core/
   cache_logic.py    SmartCache: query / update / save
   vector_db.py       FAISS index + metadata + TTL/LRU eviction
   embedder.py         sentence-transformers wrapper
-  llm_client.py       OpenRouter client + call_llm() + get_or_call()
+  llm_client.py       Claude API client + call_llm() + get_or_call()
   mock_llm.py          fake client for --mock
   logging_config.py    setup_logging()
   config.py             env-var settings

@@ -80,7 +80,7 @@ def main():
     parser.add_argument("question", nargs="?", help="Ask a single question and exit instead of starting the REPL.")
     parser.add_argument(
         "--mock", action="store_true",
-        help="Use a simulated LLM instead of real OpenRouter calls (no API key or network needed).",
+        help="Use a simulated LLM instead of real Claude API calls (no API key or network needed).",
     )
     args = parser.parse_args()
 
