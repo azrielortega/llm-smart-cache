@@ -54,7 +54,6 @@ def test_none_answer_is_not_cached(cache, client, monkeypatch):
 
 
 def fake_client(create):
-    """Minimal OpenAI-shaped client whose chat.completions.create is the given function."""
     return SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
 
 

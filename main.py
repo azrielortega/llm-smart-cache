@@ -18,6 +18,6 @@ if __name__ == "__main__":
     cache = SmartCache()
     client = build_client()
 
-    print(get_response(cache, client, "How to bake a cake?"))     # MISS -> calls the LLM
-    print(get_response(cache, client, "How do I bake a cake?"))   # HIT  -> semantic match, no LLM call
+    print(get_response(cache, client, "How to bake a cake?"))
+    print(get_response(cache, client, "How do I bake a cake?"))
     cache.save()

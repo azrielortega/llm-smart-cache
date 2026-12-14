@@ -1,12 +1,3 @@
-"""One-off: samples labeled question pairs from the Quora Question Pairs
-dataset (via Hugging Face's datasets-server API) and writes them to
-eval/data/qqp_pairs.json for tune_threshold.py to consume.
-
-Usage:
-    python eval/scripts/fetch_qqp_sample.py
-    python eval/scripts/fetch_qqp_sample.py --hit-count 300 --miss-count 300
-"""
-
 import argparse
 import json
 import os
@@ -16,13 +7,12 @@ import urllib.request
 DATASET = "AlekseyKorshuk/quora-question-pairs"
 API_URL = "https://datasets-server.huggingface.co/rows"
 PAGE_SIZE = 100
-MAX_OFFSET = 20000  # safety cap so a bad quota doesn't page through the whole dataset
+MAX_OFFSET = 20000
 
 DEFAULT_OUT = os.path.join(os.path.dirname(__file__), "..", "data", "qqp_pairs.json")
 
 
 def fetch_page(offset, length=PAGE_SIZE):
-    """Fetch one page of rows from the QQP dataset via datasets-server."""
     url = (
         f"{API_URL}?dataset={DATASET}&config=default&split=train"
         f"&offset={offset}&length={length}"
@@ -35,8 +25,6 @@ def fetch_page(offset, length=PAGE_SIZE):
 
 
 def sample_pairs(hit_count, miss_count):
-    """Page through QQP until `hit_count` duplicate and `miss_count`
-    non-duplicate pairs are collected, or MAX_OFFSET is reached."""
     hits, misses = [], []
     offset = 0
 

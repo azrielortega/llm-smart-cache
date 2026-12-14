@@ -1,15 +1,3 @@
-"""Interactive CLI for llm-smart-cache - ask questions and see whether they
-hit the cache, without reading any source.
-
-Usage:
-    python cli.py                  # interactive REPL, real OpenRouter calls
-    python cli.py --mock           # interactive REPL, simulated LLM (no API key/network)
-    python cli.py "question"       # single-shot: ask one question, print the answer, exit
-    python cli.py "question" --mock
-
-In the REPL, `:stats` prints this session's hit rate and `:quit` (or Ctrl-D) exits.
-"""
-
 import argparse
 import logging
 import time
@@ -26,10 +14,6 @@ STATS_COMMANDS = (":stats", ":s")
 
 
 def ask(cache, client, question):
-    """Query the cache, falling back to the LLM on a miss.
-
-    Returns (answer, hit, latency_seconds).
-    """
     start = time.perf_counter()
     answer, completion = get_or_call(cache, client, question)
     return answer, completion is None, time.perf_counter() - start

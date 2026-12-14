@@ -1,12 +1,3 @@
-"""Sweeps candidate CACHE_MAX_DISTANCE values against a labeled set of Quora
-question pairs (see eval/scripts/fetch_qqp_sample.py) and reports precision/
-recall/F1 per threshold, to pick a defensible value instead of guessing one.
-
-Usage (run from the repo root):
-    python -m eval.tune_threshold
-    python -m eval.tune_threshold --min-precision 0.9
-"""
-
 import argparse
 import json
 import os
@@ -19,8 +10,6 @@ DEFAULT_DATA = os.path.join(os.path.dirname(__file__), "data", "qqp_pairs.json")
 NUM_STEPS = 40
 
 def squared_l2(va, vb):
-    """FAISS IndexFlatL2 returns *squared* L2 distance - match that here so
-    thresholds reported are directly comparable to CACHE_MAX_DISTANCE."""
     return float(np.sum((va - vb) ** 2))
 
 def load_pairs(path):
@@ -31,7 +20,6 @@ def load_pairs(path):
     return pairs
 
 def compute_distances(embedder, pairs):
-    """Embed every unique text once, then return (distance, is_hit) per pair."""
     cache = {}
 
     def encode(text):
@@ -60,17 +48,12 @@ def metrics_at(distances, threshold):
     return {"threshold": threshold, "precision": precision, "recall": recall, "f1": f1, "tp": tp, "fp": fp, "fn": fn, "tn": tn}
 
 def sweep(distances, num_steps=NUM_STEPS):
-    """Sweep thresholds across the observed distance range, rather than a
-    fixed grid - the embedding model sets the real scale, not us."""
     hi = max(d for d, _ in distances) * 1.05
     step = hi / num_steps
     thresholds = [round(step * i, 4) for i in range(1, num_steps + 1)]
     return [metrics_at(distances, t) for t in thresholds]
 
 def recommend(results, min_precision):
-    """Highest (loosest) threshold that keeps precision >= min_precision - a
-    false hit (wrong cached answer) is worse than a false miss (one extra LLM
-    call), so precision is prioritized over recall."""
     candidates = [r for r in results if r["precision"] >= min_precision]
     if not candidates:
         return None

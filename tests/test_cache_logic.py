@@ -63,12 +63,9 @@ def test_ttl_expired_nearest_match_falls_through_to_next_fresh_match(tmp_path, f
     )
     query_vector = cache.embedder.encode("How to bake a cake?")
     near_vector = query_vector.copy()
-    near_vector[0][0] += 0.01  # tiny perturbation: still well within max_distance
+    near_vector[0][0] += 0.01
 
-    # Nearest match (distance 0) - forced expired *after* both adds so it's
-    # still physically in the index (eviction is deferred to the next add()).
     cache.db.add(query_vector, {"question": "exact", "answer": "stale answer"})
-    # Second-nearest match: close but not exact, and stays fresh.
     cache.db.add(near_vector, {"question": "near", "answer": "fresh answer"})
     cache.db._records[0]["created_at"] = time.time() - 10_000
 
@@ -86,7 +83,7 @@ def test_only_the_hit_entry_is_marked_as_used(tmp_path, fake_embedder):
 
     hit, other = cache.db._records.values()
     assert hit["last_accessed"] > 0
-    assert other["last_accessed"] == 0  # returned by search() as a neighbor, but not a hit
+    assert other["last_accessed"] == 0
 
 
 def test_miss_does_not_mark_anything_as_used(cache):

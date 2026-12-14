@@ -1,16 +1,8 @@
-"""A fake OpenAI-shaped client, so `benchmark.py` and `cli.py` can be run with
-`--mock` - no OPENROUTER_KEY or network access needed to see how the project
-behaves."""
-
 import random
 import time
 
 
 class MockClient:
-    """Stands in for the OpenAI client. Simulates realistic network latency and
-    returns a canned answer with plausible token counts instead of a real
-    completion."""
-
     class _Usage:
         def __init__(self, prompt_tokens, completion_tokens):
             self.prompt_tokens = prompt_tokens
@@ -31,7 +23,7 @@ class MockClient:
 
     class _Completions:
         def create(self, model, messages):
-            time.sleep(random.uniform(0.3, 0.8))  # simulate real network latency
+            time.sleep(random.uniform(0.3, 0.8))
             question = messages[0]["content"]
             answer = f"[mock answer to: {question}]"
             return MockClient._Completion(

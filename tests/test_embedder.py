@@ -42,7 +42,7 @@ def test_encode_wraps_model_encode_failure(monkeypatch):
             pass
 
         def get_embedding_dimension(self):
-            return 384 # Dummy Dimension Value
+            return 384
 
         def encode(self, texts):
             raise RuntimeError("boom")

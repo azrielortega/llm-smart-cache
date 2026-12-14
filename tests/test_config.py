@@ -2,7 +2,6 @@ import pytest
 
 from core.config import _get_float, _get_int
 
-#============================= FLOAT RETRIEVAL ====================================
 
 def test_get_float_returns_default_when_unset(monkeypatch):
     monkeypatch.delenv("TEST_FLOAT", raising=False)
@@ -31,7 +30,6 @@ def test_get_float_positive_accepts_positive(monkeypatch):
     monkeypatch.setenv("TEST_FLOAT", "0.1")
     assert _get_float("TEST_FLOAT", 0.5, positive=True) == 0.1
 
-#============================= INTEGER RETRIEVAL ====================================
 
 def test_get_int_returns_default_when_unset(monkeypatch):
     monkeypatch.delenv("TEST_INT", raising=False)

@@ -66,7 +66,6 @@ def test_index_metadata_mismatch_starts_empty(tmp_path):
     db.add(make_vector(1), {"answer": "first"})
     db.save()
 
-    # Corrupt: metadata now claims 2 entries but the saved index only has 1 vector.
     record = {"metadata": {}, "created_at": 0, "last_accessed": 0}
     with open(metadata_path, "w") as f:
         json.dump({"0": record, "1": record}, f)
@@ -85,7 +84,7 @@ def test_unreadable_metadata_starts_empty(tmp_path):
     db.save()
 
     with open(metadata_path, "w") as f:
-        f.write('[{"metadata": ')  # truncated JSON, as if a write was cut off
+        f.write('[{"metadata": ')
 
     db = VectorDB(dimension=DIM, index_path=index_path, metadata_path=metadata_path)
     assert db.index.ntotal == 0
@@ -104,7 +103,7 @@ def test_ttl_expired_entry_is_excluded_from_search():
     db = VectorDB(dimension=DIM, ttl_seconds=100)
     v = make_vector(1)
     db.add(v, {"answer": "stale"})
-    db._records[0]["created_at"] = time.time() - 1000  # force expiry
+    db._records[0]["created_at"] = time.time() - 1000
 
     assert db.search(v) == []
 
@@ -112,7 +111,7 @@ def test_ttl_expired_entry_is_excluded_from_search():
 def test_ttl_expired_entry_is_dropped_on_next_add():
     db = VectorDB(dimension=DIM, ttl_seconds=100)
     db.add(make_vector(1), {"answer": "stale"})
-    db._records[0]["created_at"] = time.time() - 1000  # force expiry
+    db._records[0]["created_at"] = time.time() - 1000
 
     db.add(make_vector(2), {"answer": "fresh"})
 
@@ -126,8 +125,6 @@ def test_max_size_evicts_least_recently_used():
     db.add(v1, {"answer": "one"})
     db.add(v2, {"answer": "two"})
 
-    # Make v1 look more recently used than v2, without depending on real-time
-    # ordering between add() calls.
     db._records[0]["last_accessed"] = time.time() + 100
     db._records[1]["last_accessed"] = time.time() - 100
 
@@ -143,11 +140,11 @@ def test_eviction_removes_in_place_and_search_still_maps_ids():
     index = db.index
     db.add(make_vector(1), {"answer": "one"})
     db.add(make_vector(2), {"answer": "two"})
-    db._records[0]["last_accessed"] = time.time() - 100  # "one" is least recently used
+    db._records[0]["last_accessed"] = time.time() - 100
 
     db.add(make_vector(3), {"answer": "three"})
 
-    assert db.index is index  # evicted by id, not rebuilt
+    assert db.index is index
     assert db.search(make_vector(2))[0]["metadata"]["answer"] == "two"
     assert db.search(make_vector(3))[0]["metadata"]["answer"] == "three"
     assert db.search(make_vector(1))[0]["metadata"]["answer"] != "one"
@@ -179,7 +176,7 @@ def test_old_format_cache_starts_empty(tmp_path):
     db = VectorDB(dimension=DIM, index_path=index_path, metadata_path=metadata_path)
 
     assert db.index.ntotal == 0
-    db.add(make_vector(2), {"answer": "new"})  # still usable afterwards
+    db.add(make_vector(2), {"answer": "new"})
     assert db.search(make_vector(2))[0]["metadata"]["answer"] == "new"
 
 
@@ -213,5 +210,5 @@ def test_concurrent_add_search_touch_and_save_stay_consistent(tmp_path):
 
 def test_touch_ignores_evicted_id():
     db = VectorDB(dimension=DIM)
-    db.touch(123)  # no entry with this id: must not raise
+    db.touch(123)
     assert db._records == {}

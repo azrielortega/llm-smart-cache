@@ -1,12 +1,3 @@
-"""Benchmark: runs the same set of user queries through an uncached baseline
-(every query calls the LLM) and through SmartCache (repeats/paraphrases hit
-the cache instead), then reports hit rate, latency, and estimated $ saved.
-
-Usage:
-    python benchmark.py            # real OpenRouter calls, needs OPENROUTER_KEY
-    python benchmark.py --mock     # simulated LLM, no API key or network needed
-"""
-
 import argparse
 import logging
 import sys
@@ -22,9 +13,6 @@ from core.mock_llm import MockClient
 
 logger = logging.getLogger(__name__)
 
-# A simulated session of user questions: each group is one topic asked a few
-# different ways, so the cached pass sees a realistic mix of semantic hits
-# (paraphrases of an already-asked question) and misses (a genuinely new one).
 QUERY_GROUPS = [
     [
         "How do I bake a chocolate cake?",
@@ -77,8 +65,6 @@ QUERY_GROUPS = [
 
 QUERIES = [query for group in QUERY_GROUPS for query in group]
 
-# A dead key or provider outage fails every call (slowly, after retries), so
-# stop early instead of grinding through the whole run and reporting zeros.
 MAX_CONSECUTIVE_FAILURES = 3
 
 
@@ -99,10 +85,6 @@ def estimate_cost(result):
 
 
 def abort_on_consecutive_failures(results):
-    """Exit non-zero if the last MAX_CONSECUTIVE_FAILURES calls all failed.
-
-    Inputs:  results (list[CallResult]) - results collected so far
-    """
     recent = results[-MAX_CONSECUTIVE_FAILURES:]
     if len(recent) == MAX_CONSECUTIVE_FAILURES and all(r.failed for r in recent):
         sys.exit(
@@ -112,7 +94,6 @@ def abort_on_consecutive_failures(results):
 
 
 def run_uncached(client, queries):
-    """Baseline: call the LLM for every query, with no caching at all."""
     results = []
     for query in queries:
         start = time.perf_counter()
@@ -134,7 +115,6 @@ def run_uncached(client, queries):
 
 
 def run_cached(client, cache, queries):
-    """Same queries through SmartCache: a hit skips the LLM call entirely."""
     results = []
     for query in queries:
         start = time.perf_counter()
@@ -160,20 +140,10 @@ def run_cached(client, cache, queries):
 
 
 def failed_indices(uncached, cached):
-    """Find queries that failed in either pass, so both sides are compared on the same set.
-
-    Inputs:  uncached, cached (list[CallResult]) - per-query results in QUERIES order
-    Outputs: set[int] - indices to leave out of latency, cost and hit rate
-    """
     return {i for i, (u, c) in enumerate(zip(uncached, cached)) if u.failed or c.failed}
 
 
 def summarize(results, skipped):
-    """Summarize one pass, leaving out the skipped queries from latency, cost and hit rate.
-
-    Inputs:  results (list[CallResult]), skipped (set[int]) - indices from failed_indices
-    Outputs: dict - counts, hit rate, latency and cost
-    """
     compared = [r for i, r in enumerate(results) if i not in skipped]
     hits = sum(1 for r in compared if r.hit)
     total_latency = sum(r.latency for r in compared)
