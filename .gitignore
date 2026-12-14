@@ -21,3 +21,9 @@ env/
 .DS_Store
 
 TO_DO.md
+
+# Internal agent docs
+.docs/issues/
+.docs/tickets/
+.docs/reports/
+.docs/agents/
