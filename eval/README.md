@@ -81,3 +81,21 @@ and update `CACHE_MAX_DISTANCE` (in `.env` or the default in
 `core/config.py`) to match the new sweep. Do not carry the old value over.
 Also start from an empty cache: `SmartCache` refuses to load one built by a
 different embedding model.
+
+## Cache effectiveness notebook
+
+`eval/cache_effectiveness.ipynb` charts how well the cache works: how
+cleanly the threshold separates paraphrases, how real Lookups behave as the
+cache grows, and latency and cost with and without the cache.
+
+Run it from the repo root with the project's dependencies installed:
+
+```bash
+jupyter nbconvert --to notebook --execute --inplace eval/cache_effectiveness.ipynb
+```
+
+or open it in Jupyter and run all cells. The latency and cost section calls
+the real LLM unless `USE_REAL_API = False` is set in its first code cell, in
+which case it uses `MockClient`. With `USE_REAL_API = True` it needs
+`ANTHROPIC_API_KEY` (or `ant auth login`), and one real run costs about
+$0.02. The other sections need no credentials.
