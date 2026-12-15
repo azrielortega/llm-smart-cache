@@ -1,3 +1,4 @@
+import logging
 from types import SimpleNamespace
 
 import pytest
@@ -133,3 +134,25 @@ def test_non_end_turn_miss_is_not_stored(cache, client, monkeypatch, stop_reason
 
     get_or_call(cache, client, "How to bake a cake?")
     assert len(calls) == 2
+
+
+@pytest.mark.parametrize("stop_reason", ["max_tokens", "refusal"])
+def test_not_stored_answer_logs_one_warning(cache, client, monkeypatch, caplog, stop_reason):
+    monkeypatch.setattr("core.llm_client.call_llm", lambda *_: text_message(stop_reason))
+
+    with caplog.at_level(logging.WARNING, logger="core.llm_client"):
+        get_or_call(cache, client, "How to bake a cake?")
+
+    warnings = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert len(warnings) == 1
+    assert stop_reason in warnings[0].getMessage()
+    assert "How to bake a cake?" in warnings[0].getMessage()
+
+
+def test_end_turn_logs_no_warning(cache, client, monkeypatch, caplog):
+    monkeypatch.setattr("core.llm_client.call_llm", lambda *_: text_message("end_turn"))
+
+    with caplog.at_level(logging.WARNING, logger="core.llm_client"):
+        get_or_call(cache, client, "How to bake a cake?")
+
+    assert [r for r in caplog.records if r.levelno == logging.WARNING] == []

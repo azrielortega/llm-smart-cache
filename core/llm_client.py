@@ -27,8 +27,6 @@ def call_llm(client, user_input, model=None):
 
 
 def answer_text(message):
-    if message.stop_reason == "refusal":
-        logger.warning("LLM refused to answer (stop_reason=refusal).")
     return "".join(block.text for block in message.content if block.type == "text")
 
 
@@ -41,4 +39,8 @@ def get_or_call(cache, client, question):
     answer = answer_text(message)
     if message.stop_reason == "end_turn":
         cache.update(question, answer)
+    else:
+        logger.warning(
+            "Answer not stored (stop_reason=%s) for: %r", message.stop_reason, question
+        )
     return answer, message
