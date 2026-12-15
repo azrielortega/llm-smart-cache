@@ -7,3 +7,7 @@ sentence-transformers>=6.0.1
 
 # Testing
 pytest>=9.1.1
+
+# Eval
+matplotlib>=3.9
+jupyter>=1.1
