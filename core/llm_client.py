@@ -39,5 +39,6 @@ def get_or_call(cache, client, question):
 
     message = call_llm(client, question)
     answer = answer_text(message)
-    cache.update(question, answer)
+    if message.stop_reason == "end_turn":
+        cache.update(question, answer)
     return answer, message
