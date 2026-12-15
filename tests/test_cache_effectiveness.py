@@ -1,6 +1,19 @@
+import tempfile
+
 import pytest
 
-from eval.cache_effectiveness import held_out_scores, lookup_outcomes, lookup_sweep, split_pairs, worst_errors
+from benchmark import QUERIES, QUERY_GROUPS, CallResult, run_cached
+from core.cache_logic import SmartCache
+from core.mock_llm import MockClient
+from eval.cache_effectiveness import (
+    held_out_scores,
+    hit_correctness,
+    label_queries,
+    lookup_outcomes,
+    lookup_sweep,
+    split_pairs,
+    worst_errors,
+)
 from tests.conftest import FakeEmbedder
 
 
@@ -98,3 +111,43 @@ def test_sweep_returns_one_result_per_size():
     assert [r["n"] for r in results] == [2, 4]
     assert results[0]["correct_misses"] == 2
     assert results[1]["correct_hits"] == 4
+
+
+def test_labeling_marks_first_of_each_group_should_miss_and_rest_should_hit():
+    groups = [["a0", "a1", "a2"], ["b0"], ["c0", "c1"]]
+    assert label_queries(groups) == [False, True, True, False, False, True]
+
+
+def test_labels_cover_every_benchmark_query():
+    assert len(label_queries(QUERY_GROUPS)) == len(QUERIES)
+
+
+def test_hit_correctness_counts_each_outcome():
+    labels = [False, True, True, False]
+    results = [
+        CallResult(latency=0, hit=False),
+        CallResult(latency=0, hit=True),
+        CallResult(latency=0, hit=False),
+        CallResult(latency=0, hit=True),
+    ]
+    assert hit_correctness(results, labels) == {
+        "correct_hits": 1,
+        "wrong_hits": 1,
+        "correct_misses": 1,
+        "missed_paraphrases": 1,
+    }
+
+
+def test_hit_correctness_of_a_real_cached_pass_with_mock_client(monkeypatch):
+    monkeypatch.setattr("core.mock_llm.time.sleep", lambda s: None)
+    groups = [["x one", "x one"], ["y two"]]
+    queries = [q for g in groups for q in g]
+    with tempfile.TemporaryDirectory() as cache_dir:
+        cache = SmartCache(embedder=FakeEmbedder(), cache_dir=cache_dir, save_every=0)
+        results = run_cached(MockClient(), cache, queries)
+    assert hit_correctness(results, label_queries(groups)) == {
+        "correct_hits": 1,
+        "wrong_hits": 0,
+        "correct_misses": 2,
+        "missed_paraphrases": 0,
+    }

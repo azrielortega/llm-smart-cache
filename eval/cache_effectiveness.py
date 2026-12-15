@@ -73,3 +73,17 @@ def lookup_outcomes(embedder, pairs, n, max_distance=CACHE_MAX_DISTANCE, search_
 
 def lookup_sweep(embedder, pairs, sizes=SIZES, **kwargs):
     return [lookup_outcomes(embedder, pairs, n, **kwargs) for n in sizes]
+
+
+def label_queries(groups):
+    return [i > 0 for group in groups for i in range(len(group))]
+
+
+def hit_correctness(results, should_hit):
+    counts = {"correct_hits": 0, "wrong_hits": 0, "correct_misses": 0, "missed_paraphrases": 0}
+    for result, expected in zip(results, should_hit):
+        if result.hit:
+            counts["correct_hits" if expected else "wrong_hits"] += 1
+        else:
+            counts["missed_paraphrases" if expected else "correct_misses"] += 1
+    return counts
