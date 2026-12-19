@@ -13,3 +13,9 @@ jobs:
       # Only what the tests import: conftest.py stubs sentence-transformers, so torch isn't needed.
       - run: pip install numpy faiss-cpu python-dotenv pytest anthropic
       - run: pytest
+
+  ruff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/ruff-action@v3
