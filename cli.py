@@ -76,8 +76,12 @@ def run_once(cache, client, question):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("question", nargs="?", help="Ask a single question and exit instead of starting the REPL.")
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "question", nargs="?", help="Ask a single question and exit instead of starting the REPL."
+    )
     parser.add_argument(
         "--mock", action="store_true",
         help="Use a simulated LLM instead of real Claude API calls (no API key or network needed).",
