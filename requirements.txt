@@ -8,6 +8,9 @@ sentence-transformers>=6.0.1
 # Testing
 pytest>=9.1.1
 
+# Lint
+ruff>=0.17
+
 # Eval
 matplotlib>=3.9
 jupyter>=1.1

@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 if "sentence_transformers" not in sys.modules:
     try:
-        import sentence_transformers  # noqa: F401
+        import sentence_transformers  # noqa: F401, E402  (probe; stubbed below if missing)
     except ImportError:
         stub = types.ModuleType("sentence_transformers")
         stub.SentenceTransformer = None

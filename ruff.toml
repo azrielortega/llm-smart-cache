@@ -1,0 +1,7 @@
+target-version = "py312"
+line-length = 100
+extend-exclude = ["cache_data", "data"]
+
+[lint]
+# pycodestyle, Pyflakes, isort, bugbear, pyupgrade
+select = ["E", "W", "F", "I", "B", "UP"]
