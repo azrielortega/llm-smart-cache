@@ -16,7 +16,9 @@ def load_pairs(path):
     with open(path) as f:
         pairs = json.load(f)
     if not pairs:
-        raise ValueError(f"No pairs found in {path!r} - run eval/scripts/fetch_qqp_sample.py first.")
+        raise ValueError(
+            f"No pairs found in {path!r} - run eval/scripts/fetch_qqp_sample.py first."
+        )
     return pairs
 
 def compute_distances(embedder, pairs):
@@ -45,7 +47,10 @@ def metrics_at(distances, threshold):
     precision = tp / (tp + fp) if (tp + fp) else 1.0
     recall = tp / (tp + fn) if (tp + fn) else 0.0
     f1 = 2 * precision * recall / (precision + recall) if (precision + recall) else 0.0
-    return {"threshold": threshold, "precision": precision, "recall": recall, "f1": f1, "tp": tp, "fp": fp, "fn": fn, "tn": tn}
+    return {
+        "threshold": threshold, "precision": precision, "recall": recall, "f1": f1,
+        "tp": tp, "fp": fp, "fn": fn, "tn": tn,
+    }
 
 def sweep(distances, num_steps=NUM_STEPS):
     hi = max(d for d, _ in distances) * 1.05
@@ -74,15 +79,21 @@ def print_report(results, recommended, min_precision):
               f"(precision={recommended['precision']:.1%}, recall={recommended['recall']:.1%}, "
               f"min_precision={min_precision:.0%})")
     else:
-        print(f"  No threshold reaches precision >= {min_precision:.0%} - try a lower --min-precision.")
+        print(
+            f"  No threshold reaches precision >= {min_precision:.0%}"
+            " - try a lower --min-precision."
+        )
     print("=" * 60)
     print()
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--data", default=DEFAULT_DATA, help="Path to labeled pairs JSON.")
     parser.add_argument("--min-precision", type=float, default=0.95,
-                         help="Minimum precision the recommended threshold must keep (default 0.95).")
+                         help="Minimum precision the recommended threshold must keep "
+                             "(default 0.95).")
     args = parser.parse_args()
 
     pairs = load_pairs(args.data)

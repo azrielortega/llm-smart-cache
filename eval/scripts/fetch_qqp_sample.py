@@ -50,9 +50,17 @@ def sample_pairs(hit_count, miss_count):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--hit-count", type=int, default=200, help="Number of duplicate (should-hit) pairs to sample.")
-    parser.add_argument("--miss-count", type=int, default=200, help="Number of non-duplicate (should-miss) pairs to sample.")
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "--hit-count", type=int, default=200,
+        help="Number of duplicate (should-hit) pairs to sample.",
+    )
+    parser.add_argument(
+        "--miss-count", type=int, default=200,
+        help="Number of non-duplicate (should-miss) pairs to sample.",
+    )
     parser.add_argument("--out", default=DEFAULT_OUT, help="Output JSON path.")
     args = parser.parse_args()
 

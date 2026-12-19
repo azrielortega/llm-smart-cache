@@ -18,7 +18,9 @@ def split_pairs(pairs, seed=SEED):
 def held_out_scores(tune_distances, held_distances, min_precision=0.95):
     best = recommend(sweep(tune_distances), min_precision)
     if best is None:
-        raise ValueError(f"No threshold reaches precision >= {min_precision:.0%} on the tuning half.")
+        raise ValueError(
+            f"No threshold reaches precision >= {min_precision:.0%} on the tuning half."
+        )
     scores = metrics_at(held_distances, best["threshold"])
     misses = scores["fp"] + scores["tn"]
     return {
@@ -30,7 +32,10 @@ def held_out_scores(tune_distances, held_distances, min_precision=0.95):
 
 
 def worst_errors(pairs, distances, count=10):
-    rows = [{"a": p["a"], "b": p["b"], "label": p["label"], "distance": d} for p, d in zip(pairs, distances)]
+    rows = [
+        {"a": p["a"], "b": p["b"], "label": p["label"], "distance": d}
+        for p, d in zip(pairs, distances, strict=True)
+    ]
     false_hits = sorted((r for r in rows if r["label"] == "miss"), key=lambda r: r["distance"])
     missed_hits = sorted((r for r in rows if r["label"] == "hit"), key=lambda r: -r["distance"])
     return {"false_hits": false_hits[:count], "missed_hits": missed_hits[:count]}
@@ -81,7 +86,7 @@ def label_queries(groups):
 
 def hit_correctness(results, should_hit):
     counts = {"correct_hits": 0, "wrong_hits": 0, "correct_misses": 0, "missed_paraphrases": 0}
-    for result, expected in zip(results, should_hit):
+    for result, expected in zip(results, should_hit, strict=True):
         if result.hit:
             counts["correct_hits" if expected else "wrong_hits"] += 1
         else:
