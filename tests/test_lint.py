@@ -27,7 +27,9 @@ def misplaced_imports(source):
     lines = source.splitlines()
     header = set()
     for i, node in enumerate(tree.body):
-        is_docstring = i == 0 and isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)
+        is_docstring = (
+            i == 0 and isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)
+        )
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             header.add(node)
         elif not is_docstring:
