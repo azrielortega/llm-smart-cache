@@ -2,7 +2,7 @@ import logging
 
 import anthropic
 
-from core.config import LLM_MODEL_NAME, LLM_MAX_RETRIES, LLM_TIMEOUT_S
+from core.config import LLM_MAX_RETRIES, LLM_MODEL_NAME, LLM_TIMEOUT_S
 
 logger = logging.getLogger(__name__)
 

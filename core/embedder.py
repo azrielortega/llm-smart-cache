@@ -15,7 +15,9 @@ class Embedder:
 
         self.dimension = self.model.get_embedding_dimension()
         if not self.dimension:
-            raise RuntimeError(f"Embedding model {self.model_name!r} did not report its output dimension")
+            raise RuntimeError(
+                f"Embedding model {self.model_name!r} did not report its output dimension"
+            )
 
     def encode(self, text):
         if not isinstance(text, str) or not text.strip():

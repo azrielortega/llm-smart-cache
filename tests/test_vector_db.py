@@ -212,3 +212,18 @@ def test_touch_ignores_evicted_id():
     db = VectorDB(dimension=DIM)
     db.touch(123)
     assert db._records == {}
+
+
+def test_search_raises_when_distances_and_ids_differ_in_length():
+    db = VectorDB(dimension=DIM)
+    db.add(make_vector(1), {"answer": "a"})
+
+    class StubIndex:
+        ntotal = 1
+
+        def search(self, vector, k):
+            return np.array([[0.0, 1.0]]), np.array([[0]])
+
+    db.index = StubIndex()
+    with pytest.raises(ValueError):
+        db.search(make_vector(1))
