@@ -12,7 +12,7 @@ def _get_float(name, default, positive=False):
     try:
         number = float(value)
     except ValueError:
-        raise ValueError(f"Env var {name}={value!r} is not a valid float")
+        raise ValueError(f"Env var {name}={value!r} is not a valid float") from None
 
     if positive and number <= 0:
         raise ValueError(f"Env var {name}={value!r} must be greater than 0")
@@ -26,7 +26,7 @@ def _get_int(name, default, non_negative=False):
     try:
         number = int(value)
     except ValueError:
-        raise ValueError(f"Env var {name}={value!r} is not a valid integer")
+        raise ValueError(f"Env var {name}={value!r} is not a valid integer") from None
 
     if non_negative and number < 0:
         raise ValueError(f"Env var {name}={value!r} must be 0 or greater")

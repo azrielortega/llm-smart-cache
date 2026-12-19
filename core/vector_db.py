@@ -30,7 +30,9 @@ class VectorDB:
             record_id = self._next_id
             self._next_id += 1
             self.index.add_with_ids(vector.astype('float32'), np.array([record_id], dtype='int64'))
-            self._records[record_id] = {"metadata": metadata, "created_at": now, "last_accessed": now}
+            self._records[record_id] = {
+                "metadata": metadata, "created_at": now, "last_accessed": now,
+            }
             self._evict()
 
     def search(self, vector, k=1):
@@ -42,13 +44,15 @@ class VectorDB:
 
             now = time.time()
             results = []
-            for distance, record_id in zip(distances[0], ids[0]):
+            for distance, record_id in zip(distances[0], ids[0], strict=True):
                 if record_id == -1:
                     continue
                 record = self._records[int(record_id)]
                 if self.ttl_seconds is not None and (now - record["created_at"]) > self.ttl_seconds:
                     continue
-                results.append({"id": int(record_id), "distance": distance, "metadata": record["metadata"]})
+                results.append({
+                    "id": int(record_id), "distance": distance, "metadata": record["metadata"],
+                })
             return results
 
     def touch(self, record_id):
@@ -73,13 +77,17 @@ class VectorDB:
         now = time.time()
         drop = []
         if self.ttl_seconds is not None:
-            drop = [i for i, r in self._records.items() if (now - r["created_at"]) > self.ttl_seconds]
+            drop = [
+                i for i, r in self._records.items() if (now - r["created_at"]) > self.ttl_seconds
+            ]
 
         if self.max_size is not None and len(self._records) - len(drop) > self.max_size:
             excess = len(self._records) - len(drop) - self.max_size
             dropped = set(drop)
             survivors = (i for i in self._records if i not in dropped)
-            drop += heapq.nsmallest(excess, survivors, key=lambda i: self._records[i]["last_accessed"])
+            drop += heapq.nsmallest(
+                excess, survivors, key=lambda i: self._records[i]["last_accessed"]
+            )
 
         if not drop:
             return
@@ -97,7 +105,7 @@ class VectorDB:
             if self.index_path and os.path.exists(self.index_path):
                 index = faiss.read_index(self.index_path)
             if self.metadata_path and os.path.exists(self.metadata_path):
-                with open(self.metadata_path, "r") as f:
+                with open(self.metadata_path) as f:
                     records = json.load(f)
         except Exception as e:
             logger.warning("Could not read cache files (%s), starting with an empty cache.", e)
@@ -105,8 +113,10 @@ class VectorDB:
 
         if not isinstance(index, faiss.IndexIDMap) or not isinstance(records, dict):
             if index.ntotal or records:
-                logger.warning("Cache in %r / %r uses an older format, starting with an empty cache.",
-                               self.index_path, self.metadata_path)
+                logger.warning(
+                    "Cache in %r / %r uses an older format, starting with an empty cache.",
+                    self.index_path, self.metadata_path,
+                )
             return self._empty_index(), {}
 
         records = {int(record_id): record for record_id, record in records.items()}

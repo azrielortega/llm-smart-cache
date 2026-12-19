@@ -70,3 +70,12 @@ def test_get_int_non_negative_rejects_negative(monkeypatch):
 def test_get_int_non_negative_accepts_zero(monkeypatch):
     monkeypatch.setenv("TEST_INT", "0")
     assert _get_int("TEST_INT", 3, non_negative=True) == 0
+
+
+@pytest.mark.parametrize("getter", [_get_float, _get_int])
+def test_invalid_env_value_hides_parse_error_context(monkeypatch, getter):
+    monkeypatch.setenv("TEST_NUM", "abc")
+    with pytest.raises(ValueError) as exc_info:
+        getter("TEST_NUM", 1)
+    assert exc_info.value.__cause__ is None
+    assert exc_info.value.__suppress_context__ is True
