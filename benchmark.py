@@ -140,7 +140,8 @@ def run_cached(client, cache, queries):
 
 
 def failed_indices(uncached, cached):
-    return {i for i, (u, c) in enumerate(zip(uncached, cached)) if u.failed or c.failed}
+    pairs = zip(uncached, cached, strict=True)
+    return {i for i, (u, c) in enumerate(pairs) if u.failed or c.failed}
 
 
 def summarize(results, skipped):
@@ -168,7 +169,11 @@ def print_report(uncached, cached, skipped_count):
         ("Failed queries", str(uncached["failures"]), str(cached["failures"])),
         ("Cache hit rate", "n/a", f"{cached['hit_rate']:.0%}"),
         ("Total latency", f"{uncached['total_latency']:.2f}s", f"{cached['total_latency']:.2f}s"),
-        ("Avg latency/query", f"{uncached['avg_latency'] * 1000:.0f}ms", f"{cached['avg_latency'] * 1000:.0f}ms"),
+        (
+            "Avg latency/query",
+            f"{uncached['avg_latency'] * 1000:.0f}ms",
+            f"{cached['avg_latency'] * 1000:.0f}ms",
+        ),
         ("Estimated cost", f"${uncached['total_cost']:.5f}", f"${cached['total_cost']:.5f}"),
     ]
 
@@ -196,7 +201,9 @@ def print_report(uncached, cached, skipped_count):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument(
         "--mock", action="store_true",
         help="Use a simulated LLM instead of real Claude API calls (no API key or network needed).",
@@ -217,7 +224,9 @@ def main():
         cached_results = run_cached(client, cache, QUERIES)
 
     skipped = failed_indices(uncached_results, cached_results)
-    print_report(summarize(uncached_results, skipped), summarize(cached_results, skipped), len(skipped))
+    print_report(
+        summarize(uncached_results, skipped), summarize(cached_results, skipped), len(skipped)
+    )
 
 
 if __name__ == "__main__":
