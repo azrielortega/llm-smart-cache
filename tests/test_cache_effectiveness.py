@@ -76,7 +76,8 @@ def test_every_lookup_gets_exactly_one_outcome():
     assert result["missed_paraphrases"] == 1
     assert result["wrong_hits"] == 2
     assert result["correct_misses"] == 1
-    assert sum(result[k] for k in ("correct_hits", "wrong_hits", "correct_misses", "missed_paraphrases")) == len(pairs)
+    outcomes = ("correct_hits", "wrong_hits", "correct_misses", "missed_paraphrases")
+    assert sum(result[k] for k in outcomes) == len(pairs)
 
 
 def test_hit_pair_whose_a_is_not_stored_is_correct_miss_or_wrong_hit():

@@ -73,7 +73,9 @@ def test_ttl_expired_nearest_match_falls_through_to_next_fresh_match(tmp_path, f
 
 
 def test_only_the_hit_entry_is_marked_as_used(tmp_path, fake_embedder):
-    cache = SmartCache(embedder=fake_embedder(), cache_dir=str(tmp_path / "cache"), max_distance=0.05)
+    cache = SmartCache(
+        embedder=fake_embedder(), cache_dir=str(tmp_path / "cache"), max_distance=0.05
+    )
     cache.update("How to bake a cake?", "Preheat the oven to 350F.")
     cache.update("What is the capital of France?", "Paris.")
     for record in cache.db._records.values():
@@ -139,7 +141,12 @@ def test_reload_with_same_llm_model_works(tmp_path, fake_embedder):
     original.update("How to bake a cake?", "Preheat.")
     original.save()
 
-    reloaded = SmartCache(embedder=fake_embedder(), cache_dir=cache_dir, llm_model_name="llm-a", max_distance=0.05)
+    reloaded = SmartCache(
+        embedder=fake_embedder(),
+        cache_dir=cache_dir,
+        llm_model_name="llm-a",
+        max_distance=0.05,
+    )
     assert reloaded.query("How to bake a cake?") == "Preheat."
 
 
@@ -154,7 +161,11 @@ def test_defaults_come_from_config(tmp_path, fake_embedder, monkeypatch):
 
 
 def test_index_dimension_comes_from_embedding_model(tmp_path, fake_embedder):
-    cache = SmartCache(embedder=fake_embedder(dimension=16), cache_dir=str(tmp_path / "cache"), max_distance=0.05)
+    cache = SmartCache(
+        embedder=fake_embedder(dimension=16),
+        cache_dir=str(tmp_path / "cache"),
+        max_distance=0.05,
+    )
     cache.update("How to bake a cake?", "Preheat.")
 
     assert cache.db.dimension == 16
