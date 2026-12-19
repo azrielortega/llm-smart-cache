@@ -151,3 +151,13 @@ def test_hit_correctness_of_a_real_cached_pass_with_mock_client(monkeypatch):
         "correct_misses": 2,
         "missed_paraphrases": 0,
     }
+
+
+def test_worst_errors_rejects_mismatched_lengths():
+    with pytest.raises(ValueError):
+        worst_errors([pair("a", "b", "hit")], [0.1, 0.2])
+
+
+def test_hit_correctness_rejects_mismatched_lengths():
+    with pytest.raises(ValueError):
+        hit_correctness([CallResult(latency=0, hit=True)], [True, False])
